@@ -1,5 +1,5 @@
 // Offline cache for the app's own files. Change VERSION after each update so phones pick up the new files.
-const VERSION = "vault-v1";
+const VERSION = "vault-v2";
 const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (e)=>{
