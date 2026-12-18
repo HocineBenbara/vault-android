@@ -484,6 +484,7 @@
     el.innerHTML = items.map(f => {
       const count = f.id === ALL_ID ? data.links.length : data.links.filter(l => l.folderId === f.id).length;
       return `<div class="folder-item${activeFolder === f.id ? " active" : ""}" data-folder="${f.id}">
+        ${f.id !== ALL_ID ? `<span class="grip-h" data-grip="${f.id}" aria-hidden="true">⠿</span>` : `<span class="grip-sp"></span>`}
         <span class="name">${escapeHtml(f.name)}</span>
         <span class="count">${count}</span>
         ${f.id !== ALL_ID ? `<button class="ibtn" data-rename="${f.id}" aria-label="Rename ${escapeHtml(f.name)}">✎</button>
@@ -492,7 +493,94 @@
     }).join("");
   }
 
+  // ===== Reorder folders: drag the ⠿ handle up or down (All links stays first) =====
+  let drag = null; // { id, el, pointerId, targetId, after, scrollTimer }
+  const folderBox = $("folderList");
+
+  function clearDrop(){ folderBox.querySelectorAll(".drop-before,.drop-after").forEach(el => el.classList.remove("drop-before","drop-after")); }
+
+  function dragTargetAt(x, y){
+    const el = document.elementFromPoint(x, y);
+    const item = el && el.closest(".folder-item[data-folder]");
+    if(!item || !folderBox.contains(item)) return null;
+    return item;
+  }
+
+  function updateDrop(x, y){
+    clearDrop();
+    drag.targetId = null;
+    let item = dragTargetAt(x, y);
+    if(!item) return;
+    let after;
+    if(item.dataset.folder === ALL_ID){
+      // Above the first folder: drop before it
+      item = folderBox.querySelector(`.folder-item[data-folder]:not([data-folder="${ALL_ID}"])`);
+      if(!item) return;
+      after = false;
+    }else{
+      const r = item.getBoundingClientRect();
+      after = y >= r.top + r.height / 2;
+    }
+    if(item.dataset.folder === drag.id) return;
+    drag.targetId = item.dataset.folder;
+    drag.after = after;
+    item.classList.add(after ? "drop-after" : "drop-before");
+  }
+
+  // Near the top or bottom of the list: scroll it while dragging
+  function autoScroll(y){
+    clearInterval(drag.scrollTimer); drag.scrollTimer = null;
+    const r = folderBox.getBoundingClientRect();
+    const step = y < r.top + 40 ? -8 : y > r.bottom - 40 ? 8 : 0;
+    if(!step) return;
+    drag.scrollTimer = setInterval(()=>{
+      folderBox.scrollTop += step;
+      if(drag) updateDrop(drag.x, drag.y);
+    }, 16);
+  }
+
+  function endDrag(apply){
+    if(!drag) return;
+    clearInterval(drag.scrollTimer);
+    const { id, targetId, after } = drag;
+    drag = null;
+    folderBox.classList.remove("reordering");
+    clearDrop();
+    if(apply && targetId && targetId !== id){
+      const from = data.folders.findIndex(x => x.id === id);
+      if(from >= 0){
+        const [moved] = data.folders.splice(from, 1);
+        const to = data.folders.findIndex(x => x.id === targetId);
+        data.folders.splice(to + (after ? 1 : 0), 0, moved);
+        scheduleSave();
+      }
+    }
+    render();
+  }
+
+  folderBox.addEventListener("pointerdown", (e)=>{
+    const grip = e.target.closest("[data-grip]");
+    if(!grip || drag) return;
+    e.preventDefault();
+    const el = grip.closest(".folder-item");
+    drag = { id: grip.dataset.grip, el, pointerId: e.pointerId, targetId: null, after: false, scrollTimer: null, x: e.clientX, y: e.clientY };
+    try{ grip.setPointerCapture(e.pointerId); }catch(err){}
+    el.classList.add("dragging");
+    folderBox.classList.add("reordering");
+    if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
+  });
+  folderBox.addEventListener("pointermove", (e)=>{
+    if(!drag || e.pointerId !== drag.pointerId) return;
+    e.preventDefault();
+    drag.x = e.clientX; drag.y = e.clientY;
+    updateDrop(e.clientX, e.clientY);
+    autoScroll(e.clientY);
+  });
+  folderBox.addEventListener("pointerup", (e)=>{ if(drag && e.pointerId === drag.pointerId) endDrag(true); });
+  folderBox.addEventListener("pointercancel", (e)=>{ if(drag && e.pointerId === drag.pointerId) endDrag(false); });
+
   $("folderList").addEventListener("click", async (e)=>{
+    if(e.target.closest("[data-grip]")) return; // the handle only reorders
     const ren = e.target.closest("[data-rename]");
     const del = e.target.closest("[data-delfolder]");
     if(ren){
@@ -579,7 +667,7 @@
             <button class="btn small" data-copypass="${l.id}">Copy</button></div>
         </div>` : ""}
         <div class="card-actions">
-          ${(l.cred || l.pendingCred) ? `<button class="btn small" data-cred="${l.id}">🔑 ${rev ? "Hide" : "Credentials"}</button>` : ""}
+          ${(l.cred || l.pendingCred) ? `<button class="btn small" data-cred="${l.id}">🔑 ${rev ? "Hide" : (l.pendingCred && !l.cred ? "Encrypt & view" : "Credentials")}</button>` : ""}
           ${l.note ? `<button class="btn small" data-tognote="${l.id}">📝 ${shownNotes[l.id] ? "Hide note" : "Note"}</button>` : ""}
           <button class="btn small" data-edit="${l.id}" style="margin-left:auto">Edit</button>
         </div>
