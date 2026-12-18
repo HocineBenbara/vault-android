@@ -47,8 +47,10 @@ Le petit point sur le menu ⋮ et la mention « changes not exported » indiquen
 ## À savoir
 
 - Les données sont gardées dans Chrome sur le téléphone. Si tu effaces les données de Chrome ou désinstalles l'app, elles sont perdues : exporte régulièrement.
-- Le bouton ⚡ Fill de l'extension n'existe pas sur Android. À la place, **Credentials** affiche l'identifiant et le mot de passe avec des boutons **Copy**.
+- Sur Android, **Credentials** affiche l'identifiant et le mot de passe avec des boutons **Copy** (à la place de ⚡ Fill).
 - Le bouton retour d'Android ferme les fenêtres, le menu et le panneau des dossiers.
+- Pour changer l'ordre des dossiers : ouvre le panneau ☰, touche la poignée ⠿ à gauche d'un dossier et fais-la glisser vers le haut ou le bas. « All links » reste toujours en premier. L'ordre est enregistré dans le fichier exporté, comme sur le PC.
+- Ce qui n'existe que dans l'extension : le bouton ⚡ Fill, la proposition d'enregistrer une nouvelle connexion sur un site et le lien direct vers un fichier sur le disque.
 
 ## Mettre à jour l'app
 
