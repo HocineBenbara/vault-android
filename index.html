@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#232733">
+<title>Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --bg:#1b1e26; --panel:#232733; --panel-2:#2a2f3d; --line:#3a3f4e;
+    --ink:#e9e7e0; --ink-dim:#9aa0b0; --accent:#d4a24c; --accent-dim:#7a6132; --danger:#d16a5a;
+    --mono:"SFMono-Regular","JetBrains Mono",Consolas,monospace;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+  }
+  button{font-family:inherit}
+
+  header{
+    display:flex; align-items:center; gap:6px;
+    padding:calc(env(safe-area-inset-top) + 6px) 6px 6px;
+    background:var(--panel); border-bottom:1px solid var(--line); flex-shrink:0;
+  }
+  .hbtn{
+    width:44px; height:44px; border:none; background:none; color:var(--ink);
+    font-size:22px; border-radius:8px; cursor:pointer; position:relative; flex-shrink:0;
+  }
+  .hbtn:active{background:var(--panel-2)}
+  .hbtn .badge{position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--accent); display:none}
+  .hbtn.has-badge .badge{display:block}
+  .htitle{flex:1; min-width:0}
+  .htitle .folder{font-family:var(--serif); font-size:18px; font-weight:600; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .htitle .profile{font-family:var(--mono); font-size:11px; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .searchbar{display:flex; padding:10px 12px; gap:0; background:var(--bg); border-bottom:1px solid var(--line); flex-shrink:0}
+  .search{
+    flex:1; min-width:0; background:var(--panel-2); border:1px solid var(--line); border-right:none; color:var(--ink);
+    padding:0 12px; height:42px; border-radius:8px 0 0 8px; font-size:16px;
+  }
+  .search::placeholder{color:var(--ink-dim)}
+  .scope{display:flex; border:1px solid var(--line); border-radius:0 8px 8px 0; overflow:hidden; flex-shrink:0}
+  .scope button{background:var(--panel-2); border:none; color:var(--ink-dim); padding:0 12px; font-size:13px; cursor:pointer}
+  .scope button + button{border-left:1px solid var(--line)}
+  .scope button.on{background:var(--accent); color:#1b1e26; font-weight:600}
+
+  .list{flex:1; overflow-y:auto; padding:12px 12px calc(96px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px}
+  .card-top{display:flex; align-items:center; gap:12px}
+  .favicon{width:28px; height:28px; border-radius:6px; flex-shrink:0; background:var(--panel-2); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--ink-dim); overflow:hidden}
+  .favicon img{width:100%; height:100%}
+  .link-info{flex:1; min-width:0}
+  .link-title{font-size:15px; font-weight:600; color:var(--ink); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .link-url{font-family:var(--mono); font-size:11.5px; color:var(--ink-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px}
+  .link-tags{display:flex; gap:5px; margin-top:8px; flex-wrap:wrap}
+  .tag{font-family:var(--mono); font-size:11px; color:var(--accent); background:rgba(212,162,76,0.1); padding:2px 8px; border-radius:10px}
+  .link-note{font-size:13px; color:var(--ink-dim); margin-top:8px; line-height:1.45; white-space:pre-wrap; word-break:break-word}
+  .card-actions{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap}
+  .cred-row{margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:8px; font-family:var(--mono); font-size:13px; color:var(--ink-dim)}
+  .cred-line{display:flex; align-items:center; gap:8px}
+  .cred-line b{color:var(--ink); font-weight:500; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+  .folder-card{display:flex; align-items:center; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; font-size:15px; cursor:pointer}
+  .folder-card .count{margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--ink-dim)}
+
+  .btn{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--ink);
+    padding:0 14px; min-height:38px; border-radius:8px; font-size:13.5px; cursor:pointer; white-space:nowrap;
+  }
+  .btn:active{border-color:var(--accent-dim)}
+  .btn.primary{background:var(--accent); color:#1b1e26; border-color:var(--accent); font-weight:600}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--danger)}
+  .btn.small{min-height:34px; padding:0 11px; font-size:13px}
+  .btn.block{width:100%}
+
+  .fab{
+    position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom));
+    width:58px; height:58px; border-radius:16px; border:none; background:var(--accent); color:#1b1e26;
+    font-size:30px; line-height:1; box-shadow:0 6px 18px rgba(0,0,0,.4); cursor:pointer; z-index:20;
+  }
+
+  .empty{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--ink-dim); gap:10px; padding:40px 20px}
+  .empty .big{font-family:var(--serif); font-size:18px; color:var(--ink)}
+  .empty p{margin:0; font-size:14px; line-height:1.5; max-width:320px}
+
+  /* Drawer (profile + folders) */
+  .scrim{position:fixed; inset:0; background:rgba(10,11,15,.6); z-index:30; opacity:0; pointer-events:none; transition:opacity .2s}
+  .scrim.show{opacity:1; pointer-events:auto}
+  .drawer{
+    position:fixed; top:0; bottom:0; left:0; width:min(86vw,330px); background:var(--panel); z-index:31;
+    transform:translateX(-102%); transition:transform .22s ease; display:flex; flex-direction:column;
+    padding-top:env(safe-area-inset-top); border-right:1px solid var(--line);
+  }
+  .drawer.show{transform:none}
+  .drawer-head{padding:14px 16px 6px; font-family:var(--mono); font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-dim); display:flex; justify-content:space-between; align-items:center}
+  .profile-bar{display:flex; align-items:center; gap:4px; padding:2px 10px 12px 16px; border-bottom:1px solid var(--line)}
+  .profile-bar select{flex:1; min-width:0; height:42px; background:var(--panel-2); border:1px solid var(--line); color:var(--ink); padding:0 10px; border-radius:8px; font-size:15px}
+  .ibtn{width:40px; height:40px; border:none; background:none; color:var(--ink-dim); font-size:17px; border-radius:8px; cursor:pointer; flex-shrink:0}
+  .ibtn:active{background:var(--panel-2)}
+  .ibtn:disabled{opacity:.35}
+  .ibtn.add{color:var(--accent); font-size:22px}
+  .folders{flex:1; overflow-y:auto; padding:2px 8px calc(16px + env(safe-area-inset-bottom))}
+  .folder-item{display:flex; align-items:center; gap:10px; padding:0 4px 0 12px; min-height:48px; border-radius:8px; font-size:15px; color:var(--ink-dim); cursor:pointer; border-left:2px solid transparent}
+  .folder-item.active{background:var(--panel-2); color:var(--accent); border-left-color:var(--accent); font-weight:600}
+  .folder-item .name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .folder-item .count{font-family:var(--mono); font-size:11.5px; opacity:.85}
+  .folder-item .ibtn{width:34px; height:34px; font-size:14px}
+
+  /* Menu (bottom sheet) */
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:31; background:var(--panel); border-top:1px solid var(--line);
+    border-radius:16px 16px 0 0; padding:10px 10px calc(14px + env(safe-area-inset-bottom));
+    transform:translateY(105%); transition:transform .22s ease;
+  }
+  .sheet.show{transform:none}
+  .sheet .grip{width:40px; height:4px; border-radius:2px; background:var(--line); margin:2px auto 10px}
+  .menu-item{display:flex; align-items:center; gap:14px; width:100%; min-height:50px; padding:0 14px; background:none; border:none; color:var(--ink); font-size:15.5px; text-align:left; border-radius:10px; cursor:pointer}
+  .menu-item:active{background:var(--panel-2)}
+  .menu-item .ic{width:22px; text-align:center}
+  .menu-item small{display:block; font-size:12px; color:var(--accent); margin-top:2px}
+  .menu-sep{height:1px; background:var(--line); margin:6px 8px}
+
+  /* Modals */
+  .overlay{position:fixed; inset:0; background:rgba(10,11,15,.65); display:none; align-items:flex-end; justify-content:center; z-index:50}
+  .overlay.show{display:flex}
+  .overlay.pw{z-index:60}
+  .modal{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px 16px 0 0; width:100%; max-width:520px;
+    max-height:92dvh; overflow-y:auto; padding:20px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  @media (min-width:600px){ .overlay{align-items:center} .modal{border-radius:14px} }
+  .modal h2{margin:0 0 16px; font-family:var(--serif); font-size:19px; color:var(--accent); word-break:break-word}
+  .hint{font-size:13px; color:var(--ink-dim); margin:-6px 0 14px; line-height:1.45}
+  .field{margin-bottom:12px}
+  .field label{display:block; font-size:12px; color:var(--ink-dim); margin-bottom:5px; font-family:var(--mono)}
+  .field input,.field select,.field textarea{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--ink);
+    padding:0 12px; height:44px; border-radius:8px; font-size:16px; font-family:inherit;
+  }
+  .field textarea{height:auto; padding:10px 12px; resize:vertical}
+  .field-row{display:flex; gap:10px}
+  .field-row .field{flex:1; min-width:0}
+  .modal-actions{display:flex; gap:8px; margin-top:18px; align-items:center}
+  .modal-actions .right{display:flex; gap:8px; margin-left:auto}
+  .modal-actions .btn{min-height:44px}
+  .choice{display:block; width:100%; text-align:left; margin-bottom:10px; padding:12px 14px; white-space:normal; line-height:1.4; min-height:auto}
+  .choice small{display:block; margin-top:3px; font-size:12.5px; color:var(--ink-dim); font-weight:normal}
+
+  input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:20px; font-size:14px; z-index:70;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%)}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="hbtn" id="btnDrawer" aria-label="Profile and folders">&#9776;</button>
+  <div class="htitle">
+    <div class="folder" id="titleFolder">All links</div>
+    <div class="profile" id="titleProfile"></div>
+  </div>
+  <button class="hbtn" id="btnLockQuick" aria-label="Lock" style="display:none">🔒</button>
+  <button class="hbtn" id="btnMenu" aria-label="Menu">&#8942;<span class="badge"></span></button>
+</header>
+
+<div class="searchbar">
+  <input type="search" class="search" id="search" placeholder="Search a link, a tag…" autocomplete="off">
+  <div class="scope" role="group" aria-label="Where to search">
+    <button type="button" data-scope="links">Links</button>
+    <button type="button" data-scope="folders">Folders</button>
+  </div>
+</div>
+
+<div class="list" id="list"></div>
+
+<button class="fab" id="btnAddLink" aria-label="New link">+</button>
+
+<!-- Drawer: profile and folders -->
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-head"><span>Profile</span></div>
+  <div class="profile-bar">
+    <select id="profileSelect" aria-label="Profile"></select>
+    <button class="ibtn add" id="btnAddProfile" aria-label="New profile">+</button>
+    <button class="ibtn" id="btnRenameProfile" aria-label="Rename profile">✎</button>
+    <button class="ibtn" id="btnDeleteProfile" aria-label="Delete profile">&times;</button>
+  </div>
+  <div class="drawer-head">
+    <span>Folders</span>
+    <button class="ibtn add" id="btnAddFolder" aria-label="New folder">+</button>
+  </div>
+  <div class="folders" id="folderList"></div>
+</nav>
+
+<!-- Menu -->
+<div class="sheet" id="menu">
+  <div class="grip"></div>
+  <button class="menu-item" id="mInstall" style="display:none"><span class="ic">📲</span>Install the app</button>
+  <button class="menu-item" id="mImport"><span class="ic">📥</span>Import a .json file…</button>
+  <button class="menu-item" id="mExport"><span class="ic">📤</span><span>Export this profile<small id="mExportNote"></small></span></button>
+  <button class="menu-item" id="mShare" style="display:none"><span class="ic">🔗</span>Share this profile's file…</button>
+  <div class="menu-sep"></div>
+  <button class="menu-item" id="mEncryptPending" style="display:none"><span class="ic">🔐</span><span id="mEncryptPendingText"></span></button>
+  <button class="menu-item" id="mUnlock" style="display:none"><span class="ic">🔓</span>Unlock credentials</button>
+  <button class="menu-item" id="mLock" style="display:none"><span class="ic">🔒</span>Lock credentials</button>
+  <button class="menu-item" id="mPassword"><span class="ic">🔑</span>Password Master</button>
+</div>
+
+<!-- Link modal -->
+<div class="overlay" id="linkOverlay">
+  <div class="modal">
+    <h2 id="linkModalTitle">New link</h2>
+    <div class="field"><label>Title</label><input id="linkTitleInput" placeholder="Link name"></div>
+    <div class="field"><label>URL</label><input id="linkUrlInput" type="url" inputmode="url" autocapitalize="off" placeholder="https://…"></div>
+    <div class="field-row">
+      <div class="field"><label>Profile</label><select id="linkProfileInput"></select></div>
+      <div class="field"><label>Folder</label><select id="linkFolderInput"></select></div>
+    </div>
+    <p class="hint" id="linkMoveHint" style="display:none; margin-top:-4px"></p>
+    <div class="field"><label>Tags (comma-separated)</label><input id="linkTagsInput" autocapitalize="off" placeholder="dev, docs, to read"></div>
+    <div class="field"><label>Note <span style="opacity:.6">(optional)</span></label><textarea id="linkNoteInput" rows="3" placeholder="Any extra detail worth remembering…"></textarea></div>
+    <div class="field-row">
+      <div class="field"><label>Username <span style="opacity:.6">(encrypted)</span></label><input id="linkUserInput" autocapitalize="off" autocomplete="off" placeholder="Username"></div>
+      <div class="field"><label>Password <span style="opacity:.6">(encrypted)</span></label><input id="linkPassInput" type="password" autocomplete="new-password" placeholder="Password"></div>
+    </div>
+    <div class="field" id="credRemoveWrap" style="display:none">
+      <button class="btn ghost small" type="button" id="btnRemoveCred">🗑 Remove saved credentials</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost danger" id="linkDeleteBtn">Delete</button>
+      <div class="right">
+        <button class="btn ghost" id="linkCancel">Cancel</button>
+        <button class="btn primary" id="linkSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Master password modal -->
+<div class="overlay pw" id="pwOverlay">
+  <div class="modal">
+    <h2 id="pwModalTitle">Master password</h2>
+    <p class="hint" id="pwHint">This password encrypts the saved credentials. It is never stored: if lost, saved credentials cannot be recovered. Use the same one as on your computer.</p>
+    <div class="field"><label>Password</label><input type="password" id="pwInput" autocomplete="current-password"></div>
+    <div class="field" id="pwConfirmField" style="display:none"><label>Confirm</label><input type="password" id="pwConfirmInput" autocomplete="new-password"></div>
+    <div class="modal-actions">
+      <div class="right">
+        <button class="btn ghost" id="pwCancel">Cancel</button>
+        <button class="btn primary" id="pwSaveBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Import modal -->
+<div class="overlay" id="importOverlay">
+  <div class="modal">
+    <h2>Import <span id="importFileName"></span></h2>
+    <button class="btn choice" id="importNewBtn">New profile<small id="importNewHint"></small></button>
+    <button class="btn choice" id="importMergeBtn">Merge<small id="importMergeHint"></small></button>
+    <button class="btn choice" id="importReplaceBtn">Replace<small id="importReplaceHint"></small></button>
+    <div class="modal-actions">
+      <div class="right"><button class="btn ghost" id="importCancel">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importInput" style="display:none">
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
