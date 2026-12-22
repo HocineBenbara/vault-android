@@ -27,6 +27,13 @@
   function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function sameName(a, b){ return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 
+  // Alphabetical order, ignoring case and accents ("Item 2" before "Item 10")
+  function compareNames(a, b){ return String(a || "").trim().localeCompare(String(b || "").trim(), undefined, { sensitivity: "base", numeric: true }); }
+  function addFolder(profile, folder){
+    profile.folders.push(folder);
+    profile.folders.sort((a, b) => compareNames(a.name, b.name));
+  }
+
   function toast(msg){
     const t = $("toast");
     t.textContent = msg;
@@ -342,7 +349,7 @@
     const folderMap = {};
     for(const f of src.folders){
       let t = target.folders.find(x => x.id === f.id) || target.folders.find(x => sameName(x.name, f.name));
-      if(!t){ t = { id: f.id || uid(), name: f.name }; target.folders.push(t); stats.folders++; }
+      if(!t){ t = { id: f.id || uid(), name: f.name }; addFolder(target, t); stats.folders++; }
       folderMap[f.id] = t.id;
     }
     const takenIds = new Set(allLinks().map(l => l.id));
@@ -635,7 +642,7 @@
         (l.title||"").toLowerCase().includes(lq) || (l.url||"").toLowerCase().includes(lq) ||
         (l.tags||[]).some(t => t.toLowerCase().includes(lq)) || (l.note||"").toLowerCase().includes(lq));
     }
-    items.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+    items.sort((a,b) => compareNames(a.title || a.url, b.title || b.url));
 
     if(!items.length){
       listEl.innerHTML = `<div class="empty">
@@ -772,7 +779,7 @@
   $("btnAddFolder").addEventListener("click", ()=>{
     const name = (prompt("New folder name:") || "").trim();
     if(!name) return;
-    data.folders.push({ id: uid(), name });
+    addFolder(data, { id: uid(), name });
     scheduleSave(); render();
   });
 
@@ -872,7 +879,7 @@
 
     if(!folderId){
       const f = { id: uid(), name: "General" };
-      target.folders.push(f);
+      addFolder(target, f);
       folderId = f.id;
     }
     if(existing){
